@@ -1066,6 +1066,13 @@ void Distribute::Install()
 void Distribute::SetTable(const roll::AffixTable& a_table)
 {
     g_table = &a_table;
+
+    // Optional rarity gate from the INI (off unless RarityChances=1).
+    g_tuning.rarityEnabled = Config::RarityChancesEnabled();
+    for (int band = 0; band < roll::kBandCount; ++band) {
+        g_tuning.rarityChance[static_cast<std::size_t>(band)] =
+            Config::RarityChance(static_cast<roll::Band>(band));
+    }
 }
 
 void Distribute::SweepLoaded()

@@ -62,6 +62,9 @@ namespace
     bool  g_sellPricesScaled = false;
     float g_priceMult[roll::kBandCount] = { 1.0f, 1.5f, 2.0f, 3.0f, 5.0f, 10.0f };
 
+    bool  g_rarityEnabled = false;
+    float g_rarityChance[roll::kBandCount] = { 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
+
     std::string Trim(std::string a_text)
     {
         const auto first = a_text.find_first_not_of(" \t\r\n");
@@ -108,6 +111,12 @@ namespace
     {
         auto& slot = g_priceMult[static_cast<int>(a_band)];
         slot = AsFloat(a_value, slot, 0.01f, 1000.0f);
+    }
+
+    void ReadRarityChance(roll::Band a_band, const std::string& a_value)
+    {
+        auto& slot = g_rarityChance[static_cast<int>(a_band)];
+        slot = AsFloat(a_value, slot, 0.0f, 100.0f);
     }
 
     void ReadChargeAmount(roll::Band a_band, const std::string& a_value)
@@ -171,6 +180,18 @@ void Config::Load()
             g_discovery = AsBool(value);
         } else if (key == "verbosesurvey") {
             g_verboseSurvey = AsBool(value);
+        } else if (key == "raritychances") {
+            g_rarityEnabled = AsBool(value);
+        } else if (key == "raritychanceblue") {
+            ReadRarityChance(roll::Band::kBlue, value);
+        } else if (key == "raritychanceyellow") {
+            ReadRarityChance(roll::Band::kYellow, value);
+        } else if (key == "raritychancepurple") {
+            ReadRarityChance(roll::Band::kPurple, value);
+        } else if (key == "raritychanceorange") {
+            ReadRarityChance(roll::Band::kOrange, value);
+        } else if (key == "raritychancered") {
+            ReadRarityChance(roll::Band::kRed, value);
         } else if (key == "containertrace") {
             g_containerTrace = AsBool(value);
         } else if (key == "tiermarker") {
@@ -311,6 +332,20 @@ bool Config::WielderBuffsEnabled()
 bool Config::VendorStockEnabled()
 {
     return g_vendorStock;
+}
+
+bool Config::RarityChancesEnabled()
+{
+    return g_rarityEnabled;
+}
+
+float Config::RarityChance(roll::Band a_band)
+{
+    const auto index = static_cast<int>(a_band);
+    if (index < 0 || index >= roll::kBandCount) {
+        return 0.0f;
+    }
+    return g_rarityChance[index];
 }
 
 float Config::PriceMult(roll::Band a_band)

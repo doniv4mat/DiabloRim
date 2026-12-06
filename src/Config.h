@@ -156,4 +156,9 @@ namespace Config
     // script emptying one, looks like from here. A line per item per open, so
     // only for a bug report. Read once, at Distribute::Install.
     [[nodiscard]] bool ContainerTrace();
+
+    // Optional rarity gate: percent chance, per colour band, that an NPC or
+    // container item rolls at all. Off by default.
+    [[nodiscard]] bool  RarityChancesEnabled();
+    [[nodiscard]] float RarityChance(roll::Band a_band);
 }

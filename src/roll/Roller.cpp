@@ -291,7 +291,9 @@ namespace roll
         return out;
     }
 
-    RolledItem Roll(const AffixTable& a_table, const RollContext& a_ctx,
+    namespace
+    {
+    RolledItem RollOnce(const AffixTable& a_table, const RollContext& a_ctx,
         const Tuning& a_tuning, Rng& a_rng)
     {
         RolledItem result;
@@ -440,5 +442,46 @@ namespace roll
         }
 
         return result;
+    }
+    }  // anonymous namespace
+
+    RolledItem Roll(const AffixTable& a_table, const RollContext& a_ctx,
+        const Tuning& a_tuning, Rng& a_rng)
+    {
+        // Rarity gate off, or a roll that must not be plain (quest reward):
+        // the original behaviour, untouched.
+        if (!a_tuning.rarityEnabled || a_ctx.noWhite) {
+            return RollOnce(a_table, a_ctx, a_tuning, a_rng);
+        }
+
+        // 1. Draw the band. Whatever the chances do not add up to is white.
+        std::uniform_real_distribution<float> pct{ 0.0f, 100.0f };
+        const float                           draw = pct(a_rng);
+        float                                 running = 0.0f;
+        int                                   target = 0;  // white
+        for (int band = 1; band < kBandCount; ++band) {
+            running += std::max(0.0f, a_tuning.rarityChance[static_cast<std::size_t>(band)]);
+            if (draw < running) {
+                target = band;
+                break;
+            }
+        }
+        if (target == 0) {
+            return {};
+        }
+
+        // 2. Re-roll the normal curve until it lands in that band. noWhite
+        //    skips the wasted plain rolls. Bounded, so a band the item level
+        //    cannot reach costs a fixed amount of work and ends plain.
+        RollContext ctx = a_ctx;
+        ctx.noWhite = true;
+        constexpr int kMaxAttempts = 128;
+        for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+            auto rolled = RollOnce(a_table, ctx, a_tuning, a_rng);
+            if (static_cast<int>(BandOf(rolled.tier)) == target) {
+                return rolled;
+            }
+        }
+        return {};
     }
 }

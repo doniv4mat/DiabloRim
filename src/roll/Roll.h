@@ -183,6 +183,16 @@ namespace roll
         // is here so an NPC-only ceiling is a one-line change rather than a
         // refactor. At kMaxTier it is no ceiling at all.
         int npcMaxTier{ kMaxTier };
+
+        // ★OPTIONAL RARITY GATE (off by default, so the shipped curve is
+        // unchanged). When on, the colour band of each item is drawn FIRST from
+        // rarityChance (percent, indexed by Band; the white share is whatever
+        // is left over), and the normal curve is then re-rolled until it
+        // produces an item of that band. If it cannot within a bounded number
+        // of tries -- e.g. orange at item level 1 -- the item stays plain, which
+        // makes the rare bands rarer, never commoner.
+        bool                         rarityEnabled{ false };
+        std::array<float, 6>         rarityChance{ 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
     };
 
     // ------------------------------------------------------------- the result
