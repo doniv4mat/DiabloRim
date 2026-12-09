@@ -166,6 +166,8 @@ namespace Config
     [[nodiscard]] float BossChance(roll::Band a_band);
     [[nodiscard]] bool  BossRolls();
     [[nodiscard]] bool  BossLog();
+    // One log line per rolled actor/container: counts and the stars rolled.
+    [[nodiscard]] bool  RollLog();
     // 0 = real levels; N = every roll treated as item level N.
     [[nodiscard]] int   FixedRollLevel();
     // 0 = DiabloRim gear is locked at the enchanting table.

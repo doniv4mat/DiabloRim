@@ -232,20 +232,22 @@ namespace
 
     // Tag-only boss test: the reference carries a Location Ref Type whose
     // editor ID contains "boss" (vanilla: Boss, BossContainer, ...).
-    bool IsBossRef(RE::TESObjectREFR* a_refr)
+    // Returns the matching tag's editor ID, or "" when not a boss.
+    std::string BossTagOf(RE::TESObjectREFR* a_refr)
     {
         if (!a_refr) {
-            return false;
+            return {};
         }
         auto* extra = a_refr->extraList.GetByType<RE::ExtraLocationRefType>();
         auto* type = extra ? extra->locRefType : nullptr;
         if (!type) {
-            return false;
+            return {};
         }
-        std::string id = type->GetFormEditorID() ? type->GetFormEditorID() : "";
+        const std::string raw = type->GetFormEditorID() ? type->GetFormEditorID() : "";
+        std::string       id = raw;
         std::transform(id.begin(), id.end(), id.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return id.find("boss") != std::string::npos;
+        return id.find("boss") != std::string::npos ? raw : std::string{};
     }
 
     void RollRef(RE::TESObjectREFR* a_refr, int a_itemLevel, bool a_forNpc, bool a_force,
@@ -309,12 +311,14 @@ namespace
         if (Config::FixedRollLevel() > 0) {
             a_itemLevel = Config::FixedRollLevel();
         }
-        const bool boss = Config::BossRolls() && IsBossRef(a_refr);
+        const std::string bossTag = Config::BossRolls() ? BossTagOf(a_refr) : std::string{};
+        const bool        boss = !bossTag.empty();
         if (boss && Config::BossLog()) {
-            logger::info("distribute: BOSS roll on {:08X} '{}' ({})", formID,
+            logger::info("distribute: BOSS roll on {:08X} '{}' ({}) tag '{}'", formID,
                 a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "",
-                a_forNpc ? "npc" : "container");
+                a_forNpc ? "npc" : "container", bossTag);
         }
+        std::string bandsLog;
 
         std::size_t affixed = 0;
         std::size_t ineligible = 0;
@@ -357,7 +361,16 @@ namespace
                 // this is where rolled.tier is already in hand.
                 Persist::NoteEnchTier(applied.enchantment->GetFormID(),
                     static_cast<std::uint8_t>(roll::BandOf(rolled.tier)));
+                bandsLog += std::to_string(static_cast<int>(roll::BandOf(rolled.tier))) + "* ";
             }
+        }
+
+        if (Config::RollLog() && (affixed > 0 || boss)) {
+            logger::info("roll: {:08X} '{}' {} {} -- examined {}, plain {}, vanilla-enchanted {}, "
+                         "DiabloRim {} [{}]",
+                formID, a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "",
+                a_forNpc ? "npc" : "container", boss ? "BOSS" : "ordinary", examined, white,
+                enchantedSkip, affixed, bandsLog);
         }
 
         const auto micros = static_cast<std::uint64_t>(

@@ -66,6 +66,7 @@ namespace
     float g_bossChance[roll::kBandCount] = { 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 0.5f };
     bool  g_bossRolls = true;
     bool  g_bossLog = true;
+    bool  g_rollLog = true;
     int   g_fixedRollLevel = 40;
     bool  g_enchantOnTop = true;
     float g_rarityChance[roll::kBandCount] = { 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
@@ -215,6 +216,8 @@ void Config::Load()
             ReadBossChance(roll::Band::kRed, value);
         } else if (key == "bossrolls") {
             g_bossRolls = AsBool(value);
+        } else if (key == "rolllog") {
+            g_rollLog = AsBool(value);
         } else if (key == "bosslog") {
             g_bossLog = AsBool(value);
         } else if (key == "fixedrolllevel") {
@@ -385,6 +388,7 @@ float Config::BossChance(roll::Band a_band)
 
 bool Config::BossRolls() { return g_bossRolls; }
 bool Config::BossLog() { return g_bossLog; }
+bool Config::RollLog() { return g_rollLog; }
 int  Config::FixedRollLevel() { return g_fixedRollLevel; }
 bool Config::EnchantOnTop() { return g_enchantOnTop; }
 
