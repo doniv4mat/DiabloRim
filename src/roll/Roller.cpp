@@ -459,8 +459,9 @@ namespace roll
         const float                           draw = pct(a_rng);
         float                                 running = 0.0f;
         int                                   target = 0;  // white
+        const auto& chances = a_ctx.boss ? a_tuning.bossChance : a_tuning.rarityChance;
         for (int band = 1; band < kBandCount; ++band) {
-            running += std::max(0.0f, a_tuning.rarityChance[static_cast<std::size_t>(band)]);
+            running += std::max(0.0f, chances[static_cast<std::size_t>(band)]);
             if (draw < running) {
                 target = band;
                 break;

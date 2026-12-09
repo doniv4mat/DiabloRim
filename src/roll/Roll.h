@@ -193,6 +193,7 @@ namespace roll
         // makes the rare bands rarer, never commoner.
         bool                         rarityEnabled{ false };
         std::array<float, 6>         rarityChance{ 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
+        std::array<float, 6>         bossChance{ 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 0.5f };
     };
 
     // ------------------------------------------------------------- the result
@@ -236,6 +237,10 @@ namespace roll
         // one of them terminates in bounded time when the curve has no non-zero
         // weight to offer.
         bool noWhite{ false };
+
+        // A named boss, a dungeon-end boss or its chest: rolls on bossChance
+        // instead of rarityChance. Only read when the rarity gate is on.
+        bool boss{ false };
     };
 
     using Rng = std::mt19937;

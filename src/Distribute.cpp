@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <mutex>
 #include <random>
@@ -229,6 +230,24 @@ namespace
             static_cast<float>(xEnch->charge));
     }
 
+    // Tag-only boss test: the reference carries a Location Ref Type whose
+    // editor ID contains "boss" (vanilla: Boss, BossContainer, ...).
+    bool IsBossRef(RE::TESObjectREFR* a_refr)
+    {
+        if (!a_refr) {
+            return false;
+        }
+        auto* extra = a_refr->extraList.GetByType<RE::ExtraLocationRefType>();
+        auto* type = extra ? extra->locRefType : nullptr;
+        if (!type) {
+            return false;
+        }
+        std::string id = type->GetFormEditorID() ? type->GetFormEditorID() : "";
+        std::transform(id.begin(), id.end(), id.begin(),
+            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return id.find("boss") != std::string::npos;
+    }
+
     void RollRef(RE::TESObjectREFR* a_refr, int a_itemLevel, bool a_forNpc, bool a_force,
         std::size_t a_cap = kMaxItemsPerActor)
     {
@@ -287,6 +306,16 @@ namespace
         }
 
 
+        if (Config::FixedRollLevel() > 0) {
+            a_itemLevel = Config::FixedRollLevel();
+        }
+        const bool boss = Config::BossRolls() && IsBossRef(a_refr);
+        if (boss && Config::BossLog()) {
+            logger::info("distribute: BOSS roll on {:08X} '{}' ({})", formID,
+                a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "",
+                a_forNpc ? "npc" : "container");
+        }
+
         std::size_t affixed = 0;
         std::size_t ineligible = 0;
         std::size_t examined = 0;
@@ -305,7 +334,8 @@ namespace
                 continue;
             }
 
-            const roll::RollContext ctx{ a_itemLevel, slots, a_forNpc };
+            roll::RollContext ctx{ a_itemLevel, slots, a_forNpc };
+            ctx.boss = boss;
             const auto rolled = roll::Roll(*g_table, ctx, g_tuning, ThreadRng());
             if (rolled.affixes.empty()) {
                 ++white;  // a legitimate outcome, but it should be countable
@@ -1072,6 +1102,8 @@ void Distribute::SetTable(const roll::AffixTable& a_table)
     for (int band = 0; band < roll::kBandCount; ++band) {
         g_tuning.rarityChance[static_cast<std::size_t>(band)] =
             Config::RarityChance(static_cast<roll::Band>(band));
+        g_tuning.bossChance[static_cast<std::size_t>(band)] =
+            Config::BossChance(static_cast<roll::Band>(band));
     }
 }
 

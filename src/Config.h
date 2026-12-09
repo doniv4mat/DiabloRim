@@ -161,4 +161,13 @@ namespace Config
     // container item rolls at all. Off by default.
     [[nodiscard]] bool  RarityChancesEnabled();
     [[nodiscard]] float RarityChance(roll::Band a_band);
+
+    // Boss / boss-chest chance set, boss detection switch, boss log switch.
+    [[nodiscard]] float BossChance(roll::Band a_band);
+    [[nodiscard]] bool  BossRolls();
+    [[nodiscard]] bool  BossLog();
+    // 0 = real levels; N = every roll treated as item level N.
+    [[nodiscard]] int   FixedRollLevel();
+    // 0 = DiabloRim gear is locked at the enchanting table.
+    [[nodiscard]] bool  EnchantOnTop();
 }

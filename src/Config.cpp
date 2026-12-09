@@ -63,6 +63,11 @@ namespace
     float g_priceMult[roll::kBandCount] = { 1.0f, 1.5f, 2.0f, 3.0f, 5.0f, 10.0f };
 
     bool  g_rarityEnabled = false;
+    float g_bossChance[roll::kBandCount] = { 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 0.5f };
+    bool  g_bossRolls = true;
+    bool  g_bossLog = true;
+    int   g_fixedRollLevel = 40;
+    bool  g_enchantOnTop = true;
     float g_rarityChance[roll::kBandCount] = { 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
 
     std::string Trim(std::string a_text)
@@ -116,6 +121,12 @@ namespace
     void ReadRarityChance(roll::Band a_band, const std::string& a_value)
     {
         auto& slot = g_rarityChance[static_cast<int>(a_band)];
+        slot = AsFloat(a_value, slot, 0.0f, 100.0f);
+    }
+
+    void ReadBossChance(roll::Band a_band, const std::string& a_value)
+    {
+        auto& slot = g_bossChance[static_cast<int>(a_band)];
         slot = AsFloat(a_value, slot, 0.0f, 100.0f);
     }
 
@@ -192,6 +203,24 @@ void Config::Load()
             ReadRarityChance(roll::Band::kOrange, value);
         } else if (key == "raritychancered") {
             ReadRarityChance(roll::Band::kRed, value);
+        } else if (key == "bossrarityblue") {
+            ReadBossChance(roll::Band::kBlue, value);
+        } else if (key == "bossrarityyellow") {
+            ReadBossChance(roll::Band::kYellow, value);
+        } else if (key == "bossraritypurple") {
+            ReadBossChance(roll::Band::kPurple, value);
+        } else if (key == "bossrarityorange") {
+            ReadBossChance(roll::Band::kOrange, value);
+        } else if (key == "bossrarityred") {
+            ReadBossChance(roll::Band::kRed, value);
+        } else if (key == "bossrolls") {
+            g_bossRolls = AsBool(value);
+        } else if (key == "bosslog") {
+            g_bossLog = AsBool(value);
+        } else if (key == "fixedrolllevel") {
+            g_fixedRollLevel = static_cast<int>(AsFloat(value, 40.0f, 0.0f, 200.0f));
+        } else if (key == "enchantontop") {
+            g_enchantOnTop = AsBool(value);
         } else if (key == "containertrace") {
             g_containerTrace = AsBool(value);
         } else if (key == "tiermarker") {
@@ -347,6 +376,17 @@ float Config::RarityChance(roll::Band a_band)
     }
     return g_rarityChance[index];
 }
+
+float Config::BossChance(roll::Band a_band)
+{
+    const auto index = static_cast<int>(a_band);
+    return (index < 0 || index >= roll::kBandCount) ? 0.0f : g_bossChance[index];
+}
+
+bool Config::BossRolls() { return g_bossRolls; }
+bool Config::BossLog() { return g_bossLog; }
+int  Config::FixedRollLevel() { return g_fixedRollLevel; }
+bool Config::EnchantOnTop() { return g_enchantOnTop; }
 
 float Config::PriceMult(roll::Band a_band)
 {

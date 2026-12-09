@@ -218,7 +218,12 @@ namespace
             // oversight. Turning distribution off stops new rolls; it does not
             // remove the affixes already on a save's items, and those items
             // still have to be enchantable.
-            Enchanting::Install();
+            if (Config::EnchantOnTop()) {
+                Enchanting::Install();
+            } else {
+                logger::info("EnchantOnTop=0: enchanting-table merge not installed; "
+                             "DiabloRim items cannot be enchanted further");
+            }
             // The wielder side of weapon-skill affixes. After ResolveEffects:
             // the sink asks Apply which effects are ours.
             Wielder::Install();
