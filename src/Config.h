@@ -168,6 +168,8 @@ namespace Config
     [[nodiscard]] bool  BossLog();
     // One log line per rolled actor/container: counts and the stars rolled.
     [[nodiscard]] bool  RollLog();
+    // 1 = essential/protected actors never count as bosses (named townsfolk).
+    [[nodiscard]] bool  BossSkipEssential();
     // 0 = real levels; N = every roll treated as item level N.
     [[nodiscard]] int   FixedRollLevel();
     // 0 = DiabloRim gear is locked at the enchanting table.

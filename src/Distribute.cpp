@@ -311,8 +311,19 @@ namespace
         if (Config::FixedRollLevel() > 0) {
             a_itemLevel = Config::FixedRollLevel();
         }
-        const std::string bossTag = Config::BossRolls() ? BossTagOf(a_refr) : std::string{};
-        const bool        boss = !bossTag.empty();
+        std::string bossTag = Config::BossRolls() ? BossTagOf(a_refr) : std::string{};
+        // Named townsfolk carry the Boss tag too (Riverwood does). They are
+        // essential or protected; real enemy bosses almost never are.
+        if (!bossTag.empty() && Config::BossSkipEssential() && a_forNpc) {
+            if (auto* actor = a_refr->As<RE::Actor>(); actor && (actor->IsEssential() || actor->IsProtected())) {
+                if (Config::BossLog()) {
+                    logger::info("distribute: boss tag '{}' ignored on {:08X} '{}' (essential/protected)",
+                        bossTag, formID, a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "");
+                }
+                bossTag.clear();
+            }
+        }
+        const bool boss = !bossTag.empty();
         if (boss && Config::BossLog()) {
             logger::info("distribute: BOSS roll on {:08X} '{}' ({}) tag '{}'", formID,
                 a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "",
@@ -365,7 +376,7 @@ namespace
             }
         }
 
-        if (Config::RollLog() && (affixed > 0 || boss)) {
+        if (Config::RollLog()) {
             logger::info("roll: {:08X} '{}' {} {} -- examined {}, plain {}, vanilla-enchanted {}, "
                          "DiabloRim {} [{}]",
                 formID, a_refr->GetDisplayFullName() ? a_refr->GetDisplayFullName() : "",
