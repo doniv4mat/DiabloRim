@@ -68,6 +68,11 @@ namespace
     bool  g_bossLog = true;
     bool  g_rollLog = true;
     bool  g_bossSkipEssential = true;
+    bool  g_skipCreatures = true;
+    bool  g_bossSpecialMode = true;
+    float g_bossSpecialChance = 70.0f;
+    float g_bossChestSpecialChance = 50.0f;
+    float g_bossSpecialWeight[roll::kBandCount] = { 0.0f, 0.0f, 80.0f, 14.0f, 5.0f, 1.0f };
     int   g_fixedRollLevel = 40;
     bool  g_enchantOnTop = true;
     float g_rarityChance[roll::kBandCount] = { 0.0f, 5.0f, 3.0f, 1.0f, 0.5f, 0.0f };
@@ -217,6 +222,24 @@ void Config::Load()
             ReadBossChance(roll::Band::kRed, value);
         } else if (key == "bossrolls") {
             g_bossRolls = AsBool(value);
+        } else if (key == "bossspecialmode") {
+            g_bossSpecialMode = AsBool(value);
+        } else if (key == "bossspecialchance") {
+            g_bossSpecialChance = AsFloat(value, g_bossSpecialChance, 0.0f, 100.0f);
+        } else if (key == "bosschestspecialchance") {
+            g_bossChestSpecialChance = AsFloat(value, g_bossChestSpecialChance, 0.0f, 100.0f);
+        } else if (key == "bossspecialblue") {
+            g_bossSpecialWeight[1] = AsFloat(value, g_bossSpecialWeight[1], 0.0f, 1000.0f);
+        } else if (key == "bossspecialyellow") {
+            g_bossSpecialWeight[2] = AsFloat(value, g_bossSpecialWeight[2], 0.0f, 1000.0f);
+        } else if (key == "bossspecialpurple") {
+            g_bossSpecialWeight[3] = AsFloat(value, g_bossSpecialWeight[3], 0.0f, 1000.0f);
+        } else if (key == "bossspecialorange") {
+            g_bossSpecialWeight[4] = AsFloat(value, g_bossSpecialWeight[4], 0.0f, 1000.0f);
+        } else if (key == "bossspecialred") {
+            g_bossSpecialWeight[5] = AsFloat(value, g_bossSpecialWeight[5], 0.0f, 1000.0f);
+        } else if (key == "skipcreatures") {
+            g_skipCreatures = AsBool(value);
         } else if (key == "bossskipessential") {
             g_bossSkipEssential = AsBool(value);
         } else if (key == "rolllog") {
@@ -393,6 +416,15 @@ bool Config::BossRolls() { return g_bossRolls; }
 bool Config::BossLog() { return g_bossLog; }
 bool Config::RollLog() { return g_rollLog; }
 bool Config::BossSkipEssential() { return g_bossSkipEssential; }
+bool Config::SkipCreatures() { return g_skipCreatures; }
+bool Config::BossSpecialMode() { return g_bossSpecialMode; }
+float Config::BossSpecialChance() { return g_bossSpecialChance; }
+float Config::BossChestSpecialChance() { return g_bossChestSpecialChance; }
+float Config::BossSpecialWeight(roll::Band a_band)
+{
+    const auto index = static_cast<int>(a_band);
+    return (index < 1 || index >= roll::kBandCount) ? 0.0f : g_bossSpecialWeight[index];
+}
 int  Config::FixedRollLevel() { return g_fixedRollLevel; }
 bool Config::EnchantOnTop() { return g_enchantOnTop; }
 

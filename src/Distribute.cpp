@@ -264,6 +264,18 @@ namespace
             return;
         }
 
+        // Animals, creatures and dragons never roll: whatever sits in their
+        // inventory is a natural attack or a mod's injected item, not gear a
+        // player could wear or loot as a find.
+        if (a_forNpc && Config::SkipCreatures()) {
+            if (auto* actor = a_refr->As<RE::Actor>();
+                actor && (actor->HasKeywordString("ActorTypeAnimal") ||
+                             actor->HasKeywordString("ActorTypeCreature") ||
+                             actor->HasKeywordString("ActorTypeDragon"))) {
+                return;
+            }
+        }
+
         const auto formID = a_refr->GetFormID();
 
         {
@@ -337,8 +349,87 @@ namespace
         std::size_t white = 0;
         std::size_t enchantedSkip = 0;
 
-        for (const auto& candidate : gear) {
+        // Applies one successful roll to one item and does the bookkeeping that
+        // used to live inline in the loop. Returns true when an affix landed.
+        auto applyRolled = [&](const auto& a_candidate, const roll::RolledItem& a_rolled) -> bool {
+            const auto applied = Apply::ToItem(a_rolled, a_candidate.object, a_candidate.xList);
+            if (!applied) {
+                // Vanilla-enchanted: skipped by design. Not an error, and not
+                // pending work either -- those items keep their own identity.
+                ++enchantedSkip;
+                return false;
+            }
+            ++affixed;
+            RefreshWornCharge(a_refr, a_candidate);
+            // The band, recorded against the enchantment we just created so
+            // another mod's UI can ask about it while it draws.
+            Persist::NoteEnchTier(applied.enchantment->GetFormID(),
+                static_cast<std::uint8_t>(roll::BandOf(a_rolled.tier)));
+            bandsLog += std::to_string(static_cast<int>(roll::BandOf(a_rolled.tier))) + "* ";
+            return true;
+        };
+
+        // ---- ONE ROLL PER BOSS / BOSS CHEST (BossSpecialMode=1) --------------
+        // The boss decides once whether it carries a special item. If so, one
+        // eligible piece of gear gets a roll forced into the 2-5 star bands by
+        // the BossSpecial* weights. Every other item rolls at ordinary odds.
+        std::size_t specialIndex = gear.size();  // gear.size() = none chosen
+        bool        specialTried = false;
+        bool        specialHit = false;
+        if (boss && Config::BossSpecialMode() && g_tuning.rarityEnabled) {
+            const float chance = a_forNpc ? Config::BossSpecialChance() : Config::BossChestSpecialChance();
+            std::uniform_real_distribution<float> pct{ 0.0f, 100.0f };
+            if (pct(ThreadRng()) < chance) {
+                float weights[roll::kBandCount]{};
+                float sum = 0.0f;
+                for (int band = 1; band < roll::kBandCount; ++band) {
+                    weights[band] = Config::BossSpecialWeight(static_cast<roll::Band>(band));
+                    sum += weights[band];
+                }
+                if (sum > 0.0f) {
+                    roll::Tuning special = g_tuning;
+                    for (int band = 1; band < roll::kBandCount; ++band) {
+                        special.bossChance[static_cast<std::size_t>(band)] = weights[band] * 100.0f / sum;
+                    }
+                    special.bossChance[0] = 0.0f;
+
+                    // Eligible items, shuffled, so the special one is random.
+                    std::vector<std::size_t> order;
+                    for (std::size_t i = 0; i < gear.size(); ++i) {
+                        if (Apply::IsEligible(gear[i].object, gear[i].xList) &&
+                            Apply::SlotsOf(gear[i].object) != roll::kNone) {
+                            order.push_back(i);
+                        }
+                    }
+                    std::shuffle(order.begin(), order.end(), ThreadRng());
+
+                    specialTried = true;
+                    for (const auto i : order) {
+                        roll::RollContext ctx{ a_itemLevel, Apply::SlotsOf(gear[i].object), a_forNpc };
+                        ctx.boss = true;
+                        roll::RolledItem rolled;
+                        for (int attempt = 0; attempt < 4 && rolled.affixes.empty(); ++attempt) {
+                            rolled = roll::Roll(*g_table, ctx, special, ThreadRng());
+                        }
+                        if (rolled.affixes.empty()) {
+                            continue;
+                        }
+                        if (applyRolled(gear[i], rolled)) {
+                            specialIndex = i;
+                            specialHit = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (std::size_t index = 0; index < gear.size(); ++index) {
+            const auto& candidate = gear[index];
             ++examined;
+            if (index == specialIndex) {
+                continue;  // already rolled as the boss's special item
+            }
             if (!Apply::IsEligible(candidate.object, candidate.xList)) {
                 ++ineligible;
                 continue;
@@ -350,30 +441,18 @@ namespace
             }
 
             roll::RollContext ctx{ a_itemLevel, slots, a_forNpc };
-            ctx.boss = boss;
+            // In special mode the boss's other items use the ORDINARY odds.
+            ctx.boss = boss && !(Config::BossSpecialMode() && g_tuning.rarityEnabled);
             const auto rolled = roll::Roll(*g_table, ctx, g_tuning, ThreadRng());
             if (rolled.affixes.empty()) {
                 ++white;  // a legitimate outcome, but it should be countable
                 continue;
             }
+            applyRolled(candidate, rolled);
+        }
 
-            const auto applied = Apply::ToItem(rolled, candidate.object, candidate.xList);
-            if (!applied) {
-                // Vanilla-enchanted: skipped by design. Not an error, and not
-                // pending work either -- those items keep their own identity.
-                ++enchantedSkip;
-            } else {
-                ++affixed;
-                RefreshWornCharge(a_refr, candidate);
-                // The band, recorded against the enchantment we just created so
-                // another mod's UI can ask about it while it draws. Kept here
-                // rather than inside ToItem because the BAND is a presentation
-                // decision and ToItem's job is the enchantment -- and because
-                // this is where rolled.tier is already in hand.
-                Persist::NoteEnchTier(applied.enchantment->GetFormID(),
-                    static_cast<std::uint8_t>(roll::BandOf(rolled.tier)));
-                bandsLog += std::to_string(static_cast<int>(roll::BandOf(rolled.tier))) + "* ";
-            }
+        if (boss && Config::BossLog() && Config::BossSpecialMode()) {
+            logger::info("distribute: boss special roll: {}", specialHit ? "HIT" : (specialTried ? "no usable item" : "none"));
         }
 
         if (Config::RollLog()) {

@@ -170,6 +170,13 @@ namespace Config
     [[nodiscard]] bool  RollLog();
     // 1 = essential/protected actors never count as bosses (named townsfolk).
     [[nodiscard]] bool  BossSkipEssential();
+    // 1 = animals, creatures and dragons never roll (humanoids only).
+    [[nodiscard]] bool  SkipCreatures();
+    // Per-boss rule: one decision per boss / boss chest (see the INI).
+    [[nodiscard]] bool  BossSpecialMode();
+    [[nodiscard]] float BossSpecialChance();
+    [[nodiscard]] float BossChestSpecialChance();
+    [[nodiscard]] float BossSpecialWeight(roll::Band a_band);
     // 0 = real levels; N = every roll treated as item level N.
     [[nodiscard]] int   FixedRollLevel();
     // 0 = DiabloRim gear is locked at the enchanting table.
